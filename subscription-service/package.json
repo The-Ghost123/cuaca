@@ -1,0 +1,16 @@
+{
+  "name": "subscription-service",
+  "version": "1.0.0",
+  "description": "WeatherWatch Subscription, Favorites, Auth, and Notification Service",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.5",
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1"
+  }
+}

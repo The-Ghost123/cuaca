@@ -1,0 +1,116 @@
+services:
+  weather-db:
+    image: mongo:7
+    container_name: ww-weather-db
+    restart: unless-stopped
+    volumes:
+      - weather_db_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  subscription-db:
+    image: postgres:16-alpine
+    container_name: ww-subscription-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-subscription_db}
+    volumes:
+      - subscription_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-subscription_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: ww-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  weather-service:
+    build:
+      context: ./weather-service
+    container_name: ww-weather-service
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      PORT: 8001
+      MONGO_URI: mongodb://weather-db:27017
+      MONGO_DB_NAME: weather_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: weather.events
+      DEFAULT_CITY: ${DEFAULT_CITY:-Padang}
+      HTTP_TIMEOUT_SECONDS: ${HTTP_TIMEOUT_SECONDS:-5.0}
+      RETRY_MAX_ATTEMPTS: ${RETRY_MAX_ATTEMPTS:-3}
+      CB_FAILURE_THRESHOLD: ${CB_FAILURE_THRESHOLD:-3}
+      CB_RECOVERY_TIMEOUT: ${CB_RECOVERY_TIMEOUT:-30}
+    depends_on:
+      weather-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  subscription-service:
+    build:
+      context: ./subscription-service
+    container_name: ww-subscription-service
+    restart: unless-stopped
+    ports:
+      - "8002:8002"
+    environment:
+      PORT: 8002
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@subscription-db:5432/${POSTGRES_DB:-subscription_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: weather.events
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+    depends_on:
+      subscription-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+    container_name: ww-api-gateway
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: 8000
+      WEATHER_SERVICE_URL: http://weather-service:8001
+      SUBSCRIPTION_SERVICE_URL: http://subscription-service:8002
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
+      GATEWAY_TIMEOUT_MS: ${GATEWAY_TIMEOUT_MS:-10000}
+    depends_on:
+      - weather-service
+      - subscription-service
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: ww-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3001}:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  weather_db_data:
+  subscription_db_data:

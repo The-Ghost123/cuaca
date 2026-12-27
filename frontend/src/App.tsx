@@ -1,6 +1,7 @@
-// Trends noted (Dec 2026): ambient environment-synced dark UI, calm technology hierarchy,
-// glassmorphic bento cards, JetBrains Mono metrics, Plus Jakarta Sans display/body.
+// Trends noted (Dec 2026): sky-to-white atmospheric gradient, drifting cloud blobs,
+// motion.dev hardware-accelerated transitions, JetBrains Mono metrics, Plus Jakarta Sans display/body.
 import { useCallback, useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Bell,
   CloudSun,
@@ -16,6 +17,7 @@ import { AuthModal } from './components/AuthModal';
 import { ForecastStrip } from './components/ForecastStrip';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { SearchBar } from './components/SearchBar';
+import { SkyBackdrop } from './components/SkyBackdrop';
 import { WeatherHero } from './components/WeatherHero';
 import type {
   FavoriteLocation,
@@ -125,7 +127,6 @@ export function App() {
       });
       setWeather(updated);
       if (user) {
-        // Give RabbitMQ consumer a brief moment to persist the notification
         setTimeout(() => {
           api.getNotifications().then((res) => {
             setNotifications(res.notifications);
@@ -203,16 +204,21 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_rgba(14,165,233,0.14),_transparent_60%)]">
-      <header className="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
+    <div className="relative min-h-screen">
+      <SkyBackdrop conditionIcon={weather?.current.icon} />
+
+      <header className="sticky top-0 z-20 border-b border-sky-200/70 bg-white/70 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-sky-400/30">
+            <motion.div
+              whileHover={{ rotate: 8, scale: 1.05 }}
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-sm shadow-sky-500/30"
+            >
               <CloudSun className="h-5 w-5" />
-            </div>
+            </motion.div>
             <div>
-              <span className="text-base font-bold tracking-tight text-white">WeatherWatch</span>
-              <p className="hidden text-[11px] text-slate-400 sm:block">
+              <span className="text-base font-bold tracking-tight text-slate-900">WeatherWatch</span>
+              <p className="hidden text-[11px] text-slate-500 sm:block">
                 Monitoring Cuaca & Langganan Notifikasi
               </p>
             </div>
@@ -228,18 +234,18 @@ export function App() {
                     setNotifOpen(true);
                   }}
                   aria-label="Buka notifikasi"
-                  className="relative rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-slate-200 transition hover:border-slate-700 hover:bg-slate-800"
+                  className="relative rounded-xl border border-sky-200 bg-white px-3 py-2 text-slate-700 shadow-sm transition hover:border-sky-300 hover:bg-sky-50"
                 >
-                  <Bell className="h-4 w-4" />
+                  <Bell className="h-4 w-4 text-sky-600" />
                   {unreadCount > 0 && (
-                    <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-sky-500 px-1 font-mono text-[10px] font-bold text-slate-950">
+                    <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-sky-500 px-1 font-mono text-[10px] font-bold text-white shadow">
                       {unreadCount}
                     </span>
                   )}
                 </button>
 
-                <div className="hidden items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-300 sm:flex">
-                  <UserIcon className="h-3.5 w-3.5 text-sky-400" />
+                <div className="hidden items-center gap-2 rounded-xl border border-sky-200 bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-700 sm:flex">
+                  <UserIcon className="h-3.5 w-3.5 text-sky-600" />
                   <span>{user.name}</span>
                 </div>
 
@@ -247,20 +253,22 @@ export function App() {
                   type="button"
                   onClick={handleLogout}
                   aria-label="Keluar"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-rose-500/40 hover:text-rose-300"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Keluar</span>
                 </button>
               </>
             ) : (
-              <button
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
-                className="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+                className="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-sky-500/25 transition hover:bg-sky-600"
               >
                 Sign in
-              </button>
+              </motion.button>
             )}
           </div>
         </div>
@@ -270,14 +278,14 @@ export function App() {
         <SearchBar onSelectLocation={(loc: LocationSearchResult) => handleSelectLocation(loc)} />
 
         {errorMsg && (
-          <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             {errorMsg}
           </div>
         )}
 
         {loadingWeather ? (
-          <div className="flex h-64 items-center justify-center rounded-3xl border border-slate-800/80 bg-slate-900/50">
-            <Loader2 className="h-8 w-8 animate-spin text-sky-400" />
+          <div className="flex h-64 items-center justify-center rounded-3xl border border-sky-200/80 bg-white/75 backdrop-blur-xl">
+            <Loader2 className="h-8 w-8 animate-spin text-sky-500" />
           </div>
         ) : (
           weather && (
@@ -297,11 +305,16 @@ export function App() {
         )}
 
         {user && (
-          <section className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-3xl border border-slate-800/80 bg-slate-900/60 p-6 backdrop-blur-xl">
+          <motion.section
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.15 }}
+            className="grid gap-6 md:grid-cols-2"
+          >
+            <div className="rounded-3xl border border-sky-200/80 bg-white/80 p-6 shadow-lg shadow-sky-900/5 backdrop-blur-xl">
               <div className="flex items-center gap-2">
-                <Heart className="h-4 w-4 text-rose-400" />
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+                <Heart className="h-4 w-4 text-rose-500" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-sky-900/80">
                   Lokasi Favorit
                 </h2>
               </div>
@@ -314,14 +327,14 @@ export function App() {
                   favorites.map((fav) => (
                     <div
                       key={fav.location_key}
-                      className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3"
+                      className="flex items-center justify-between rounded-2xl border border-sky-100 bg-white/90 px-4 py-3 shadow-sm transition hover:border-sky-300"
                     >
                       <button
                         type="button"
                         onClick={() => handleSelectLocation(fav)}
-                        className="flex items-center gap-2.5 text-left text-sm font-medium text-slate-100 hover:text-sky-300"
+                        className="flex items-center gap-2.5 text-left text-sm font-semibold text-slate-800 hover:text-sky-600"
                       >
-                        <MapPin className="h-4 w-4 text-sky-400" />
+                        <MapPin className="h-4 w-4 text-sky-500" />
                         <span>
                           {fav.name}
                           {fav.country ? `, ${fav.country}` : ''}
@@ -339,7 +352,7 @@ export function App() {
                             )
                         }
                         aria-label={`Hapus ${fav.name} dari favorit`}
-                        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-800 hover:text-rose-400"
+                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -349,10 +362,10 @@ export function App() {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-slate-800/80 bg-slate-900/60 p-6 backdrop-blur-xl">
+            <div className="rounded-3xl border border-sky-200/80 bg-white/80 p-6 shadow-lg shadow-sky-900/5 backdrop-blur-xl">
               <div className="flex items-center gap-2">
-                <Bell className="h-4 w-4 text-emerald-400" />
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+                <Bell className="h-4 w-4 text-sky-600" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-sky-900/80">
                   Langganan Notifikasi
                 </h2>
               </div>
@@ -366,7 +379,7 @@ export function App() {
                   subscriptions.map((sub) => (
                     <div
                       key={sub.location_key}
-                      className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3"
+                      className="flex items-center justify-between rounded-2xl border border-sky-100 bg-white/90 px-4 py-3 shadow-sm transition hover:border-sky-300"
                     >
                       <button
                         type="button"
@@ -379,7 +392,7 @@ export function App() {
                             longitude: sub.longitude,
                           })
                         }
-                        className="text-left text-sm font-medium text-slate-100 hover:text-sky-300"
+                        className="text-left text-sm font-semibold text-slate-800 hover:text-sky-600"
                       >
                         {sub.location_name}
                         {sub.country ? `, ${sub.country}` : ''}
@@ -398,8 +411,8 @@ export function App() {
                           }
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
                             sub.is_active
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : 'bg-slate-800 text-slate-400'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-slate-100 text-slate-500'
                           }`}
                         >
                           {sub.is_active ? 'Aktif' : 'Nonaktif'}
@@ -416,7 +429,7 @@ export function App() {
                               )
                           }
                           aria-label={`Hapus langganan ${sub.location_name}`}
-                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-800 hover:text-rose-400"
+                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -426,7 +439,7 @@ export function App() {
                 )}
               </div>
             </div>
-          </section>
+          </motion.section>
         )}
       </main>
 
